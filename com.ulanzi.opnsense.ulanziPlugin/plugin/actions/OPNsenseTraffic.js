@@ -104,20 +104,20 @@ export default class OPNsenseTraffic {
 
   updateSettings(settings, type) {
     const incoming = { ...(settings || {}) };
-    const previous = { ...(this.settings || {}) };
-    for (const bag of [incoming, previous]) {
-      if (!String(bag.api_key || '').trim()) delete bag.api_key;
-      if (!String(bag.api_secret || '').trim()) delete bag.api_secret;
-      if (!String(bag.host || '').trim()) delete bag.host;
-      if (!String(bag.interface || '').trim()) delete bag.interface;
-    }
+    if (!String(incoming.api_key || '').trim()) delete incoming.api_key;
+    if (!String(incoming.api_secret || '').trim()) delete incoming.api_secret;
+    if (!String(incoming.host || '').trim()) delete incoming.host;
+    if (!String(incoming.interface || '').trim()) delete incoming.interface;
+
+    // Only remember what the key itself sent. Merging the previous effective
+    // settings back in would let DEFAULTS override local-config.json.
+    this.keySettings = { ...(this.keySettings || {}), ...incoming };
 
     const local = loadLocalConfig();
     this.settings = {
       ...DEFAULTS,
       ...local,
-      ...previous,
-      ...incoming,
+      ...this.keySettings,
     };
     this.settings.host = normalizeHost(this.settings.host);
     this.settings.api_key = String(this.settings.api_key || local.api_key || '').trim();
